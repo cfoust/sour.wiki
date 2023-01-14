@@ -6,7 +6,7 @@ Every Sour player is given a space of their own, initialized with an empty map, 
 
 It is worth noting that for now, there is no mechanism for players to make additions to the `.cfg` the maps in spaces use. In other words, players cannot add textures not already included in Sauerbraten's `default_map_settings.cfg`, the one that gets loaded for every map. I hope to remove this constraint soon.
 
-Every space has a unique identifier (in the screenshot above this is `d054b`.) Players can go to a space by saying `#go [space id]` e.g. `#go d054b`. This is mildly inconvenient, however, so the owner of a space can set an alias for a space using the `#alias` command described below.
+Every space has a unique identifier (in the screenshot above this is `d054b`.) Players can go to a space by saying `#go [space id]` e.g. `#go d054b`. This is mildly inconvenient, however, so the owner of a space can set an alias for a space using the `#alias` command described below. For example, after running `#alias some-space-alias`, other players would able to visit that space by running `#go some-space-alias`.
 
 There are various commands available only to the owner of a space:
 * `#edit` Toggle "open edit" mode, which allows players other than yourself to edit the space for the current play session.
