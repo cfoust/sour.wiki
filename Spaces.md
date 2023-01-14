@@ -1,4 +1,3 @@
-# Spaces and you: an introduction
 <img width="524" alt="image" src="https://user-images.githubusercontent.com/4588553/212498375-0fe57c31-2938-466d-88cd-e219b2eea527.png">
 
 Spaces are private, persistent locations in a Sour instance.
