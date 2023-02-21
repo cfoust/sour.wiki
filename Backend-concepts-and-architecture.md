@@ -6,11 +6,19 @@ All of Sour's services (the frontend, the cluster, the proxy) are collectively k
 
 ### The Cluster
 
-<img width="864" alt="image" src="https://user-images.githubusercontent.com/4588553/220440950-264add3b-32a5-4e5c-950a-581c28d2ab2f.png">
-
 The **cluster** refers to the monolith backend, [written in Go](https://github.com/cfoust/sour/tree/main/services/go/svc/cluster), that has a few primary roles:
 * Accept connections from clients both via ENet (desktop) and WebSockets (web)
 * Orchestrates Sauerbraten game servers
 * Store and retrieve user state
 * Provides access to locations in the Sourverse known as **spaces**
+
+### Game servers
+
+The cluster is named that way because of its similarity to [a Kubernetes cluster](https://kubernetes.io/docs/concepts/).
+
+#### Ingress and servers
+Ingress is one of the most important functions of the cluster. It allows web clients and desktop clients to play together on Sour servers by abstracting away the differences between the two.
+
+<img width="864" alt="image" src="https://user-images.githubusercontent.com/4588553/220440950-264add3b-32a5-4e5c-950a-581c28d2ab2f.png">
+
 
