@@ -26,10 +26,14 @@ Sour can automatically migrate users to a new game server if their current one b
 
 #### Users
 
+Most of the complexity in the cluster relates to defining tidy APIs for intercepting messages from users, moving them between game servers, and allowing them to make changes to cluster state while providing a seamless gameplay experience. The cluster is able to arbitrarily record, change, and forward messages it receives from the user and messages the server sends in reply. This lets it define advanced functionality without making changes to the game server.
+
 The cluster does define mechanisms for identifying users regardless of whether they connect via the web or via the desktop game. It only stores state for users who are logged in with Discord authentication, however:
 * The user's ELO ranking for any of the matchmaking modes the cluster has defined
 * The user's "home" space and the state of its map (more on spaces in a subsequent section)
 * A token used to make requests to the Discord API on the user's behalf (really just to fetch their avatar)
+
+For debugging purposes, the cluster records user sessions in their entirety including all messages received from and sent to the client.
 
 ### The Sourverse
 
