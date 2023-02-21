@@ -18,8 +18,24 @@ The cluster can start and stop Sauerbraten game servers and proxy traffic to the
 
 <img width="864" alt="image" src="https://user-images.githubusercontent.com/4588553/220440950-264add3b-32a5-4e5c-950a-581c28d2ab2f.png">
 
-The Sour cluster starts game servers (in our case, a heavily modified version of [QServ](https://github.com/deathstar/QServCollect)) and assigns them a "location", really just a short string like `lobby`. (More on that later in the Spaces section.) Connections can come from either ENet or via WebSockets and packets sent on that connection are forwarded to the game server the user is actually connected to, otherwise known as their "location".
+The Sour cluster starts game servers (in our case, a heavily modified version of [QServ](https://github.com/deathstar/QServCollect)) and defines a Go API for moving users between them programmatically. Connections can come from either ENet or via WebSockets and packets sent on that connection are forwarded to the game server the user is actually connected to.
 
-An important caveat is that the game servers Sour runs _are not connected to the network._ The cluster starts them as separate processes and communicates with them over [Unix domain sockets](https://en.wikipedia.org/wiki/Unix_domain_socket). Indeed, the network-facing functionality of the game servers is completely disabled. The Sour cluster defines [a simple protocol](https://github.com/cfoust/sour/blob/main/services/go/svc/cluster/servers/qserv/engine/server.cpp#L894) by which it can send packets to the server on the user's behalf, issue server commands (including setting variables), and ensure the server is healthy.
+An important caveat is that the game servers Sour runs _are not connected to the network._ The cluster starts them as separate processes and communicates with them over [Unix domain sockets](https://en.wikipedia.org/wiki/Unix_domain_socket). Indeed, the network-facing functionality of the game servers is completely disabled. The Sour cluster defines [a simple protocol](https://github.com/cfoust/sour/blob/main/services/go/svc/cluster/servers/qserv/engine/server.cpp#L894) by which it can send packets to the server on the user's behalf, receive packets to send to clients, issue server commands (including setting variables), and ensure the server is healthy.
 
 Sour can automatically migrate users to a new game server if their current one becomes unhealthy. The "health" of a game server refers to whether it is successfully running its event processing loop or not. QServ was not known for being a particularly stable project, but unfortunately for me it was the server code I was the most familiar with when I first started working on Sour. Occasionally, the game servers crash. The cluster can detect this when it occurs and start a new one with the same configuration automatically. (Note: This is similar to how [a Kubernetes cluster](https://kubernetes.io/docs/concepts/) functions, which is why the "cluster" is called what it is.)
+
+#### Users
+
+The cluster does define mechanisms for identifying users regardless of whether they connect via the web or via the desktop game. It only stores state for users who are logged in with Discord authentication, however:
+* The user's ELO ranking for any of the matchmaking modes the cluster has defined
+* The user's "home" space and the state of its map (more on spaces in a subsequent section)
+* A token used to make requests to the Discord API on the user's behalf (really just to fetch their avatar)
+
+### The Sourverse
+
+The foundation of the Sourverse is the **space**, which is a location that the user can visit. The most important defining characteristics of a space are as follows:
+* A name that the user can use to go to the space using the `#go` command e.g. `#go lobby`
+* A configuration for the game server that the space should run on
+* [optional] A persistent, but editable, map that is associated with the space
+
+There are two main kinds of spaces: *preset spaces* and *user spaces*.
