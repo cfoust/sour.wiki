@@ -4,7 +4,7 @@ This document outlines the high-level architecture and concepts you'll need in o
 
 All of Sour's services (the frontend, the cluster, the proxy) are collectively known as a **Sour instance**.
 
-### The Cluster
+### The cluster
 
 The **cluster** refers to the monolith backend, [written in Go](https://github.com/cfoust/sour/tree/main/services/go/svc/cluster), that has a few primary roles:
 * Accept connections from clients both via ENet (desktop) and WebSockets (web)
