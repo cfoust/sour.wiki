@@ -12,17 +12,14 @@ The **cluster** refers to the monolith backend, [written in Go](https://github.c
 * Store and retrieve user state
 * Provides access to locations in the Sourverse known as **spaces**
 
-#### Game servers
+#### Game servers and ingress
 
 The cluster can start and stop Sauerbraten game servers and proxy traffic to them on demand. In effect, the cluster acts as a **Sauerbraten server multiplexer**, in that to a game client it appears as one "server" but actually gives access to arbitrarily many game servers. This is easily the most counterintuitive aspect of Sour. Check out the basic system diagram below:
 
 <img width="864" alt="image" src="https://user-images.githubusercontent.com/4588553/220440950-264add3b-32a5-4e5c-950a-581c28d2ab2f.png">
 
-The Sour cluster starts servers and assigns them a "location", really just a short string like `lobby`. (More on that later.) Connections can come from either ENet or via WebSockets and packets sent on that connection are forwarded to the game server the user is actually connected to, otherwise known as their "location". Importantly, there is no way for the game server to know the difference.
+The Sour cluster starts game servers (in our case, a heavily modified version of [QServ](https://github.com/deathstar/QServCollect)) and assigns them a "location", really just a short string like `lobby`. (More on that later in the Spaces section.) Connections can come from either ENet or via WebSockets and packets sent on that connection are forwarded to the game server the user is actually connected to, otherwise known as their "location".
 
-The cluster is named that way because of its similarity to [a Kubernetes cluster](https://kubernetes.io/docs/concepts/).
+An important caveat is that the game servers Sour runs _are not connected to the network._ The cluster starts them as separate processes and communicates with them over [Unix domain sockets](https://en.wikipedia.org/wiki/Unix_domain_socket). Indeed, the network-facing functionality of the game servers is completely disabled. The Sour cluster defines [a simple protocol](https://github.com/cfoust/sour/blob/main/services/go/svc/cluster/servers/qserv/engine/server.cpp#L894) by which it can send packets to the server on the user's behalf, issue server commands (including setting variables), and ensure the server is healthy.
 
-#### Ingress and servers
-Ingress is one of the most important functions of the cluster. It allows web clients and desktop clients to play together on Sour servers by abstracting away the differences between the two.
-
-
+Sour can automatically migrate users to a new game server if their current one becomes unhealthy. The "health" of a game server refers to whether it is successfully running its event processing loop or not. QServ was not known for being a particularly stable project, but unfortunately for me it was the server code I was the most familiar with when I first started working on Sour. Occasionally, the game servers crash. The cluster can detect this when it occurs and start a new one with the same configuration automatically. (Note: This is similar to how [a Kubernetes cluster](https://kubernetes.io/docs/concepts/) functions, which is why the "cluster" is called what it is.)
