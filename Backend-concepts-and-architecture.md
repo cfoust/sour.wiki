@@ -12,13 +12,17 @@ The **cluster** refers to the monolith backend, [written in Go](https://github.c
 * Store and retrieve user state
 * Provides access to locations in the Sourverse known as **spaces**
 
-### Game servers
+#### Game servers
+
+The cluster can start and stop Sauerbraten game servers and proxy traffic to them on demand. In effect, the cluster acts as a **Sauerbraten server multiplexer**, in that to a game client it appears as one "server" but actually gives access to arbitrarily many game servers. This is easily the most counterintuitive aspect of Sour. Check out the basic system diagram below:
+
+<img width="864" alt="image" src="https://user-images.githubusercontent.com/4588553/220440950-264add3b-32a5-4e5c-950a-581c28d2ab2f.png">
+
+The Sour cluster starts servers and assigns them a "location", really just a short string like `lobby`. (More on that later.) Connections can come from either ENet or via WebSockets and packets sent on that connection are forwarded to the game server the user is actually connected to, otherwise known as their "location". Importantly, there is no way for the game server to know the difference.
 
 The cluster is named that way because of its similarity to [a Kubernetes cluster](https://kubernetes.io/docs/concepts/).
 
 #### Ingress and servers
 Ingress is one of the most important functions of the cluster. It allows web clients and desktop clients to play together on Sour servers by abstracting away the differences between the two.
-
-<img width="864" alt="image" src="https://user-images.githubusercontent.com/4588553/220440950-264add3b-32a5-4e5c-950a-581c28d2ab2f.png">
 
 
