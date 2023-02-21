@@ -8,9 +8,9 @@ All of Sour's services (the frontend, the cluster, the proxy) are collectively k
 
 The **cluster** refers to the monolith backend, [written in Go](https://github.com/cfoust/sour/tree/main/services/go/svc/cluster), that has a few primary roles:
 * Accept connections from clients both via ENet (desktop) and WebSockets (web)
-* Orchestrates Sauerbraten game servers
+* Orchestrate Sauerbraten game servers
 * Store and retrieve user state
-* Provides access to locations in the Sourverse known as **spaces**
+* Provide access to locations in the Sourverse known as **spaces**
 
 #### Game servers and ingress
 
