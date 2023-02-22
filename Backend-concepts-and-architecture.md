@@ -18,11 +18,13 @@ The cluster can start and stop Sauerbraten game servers and proxy traffic to the
 
 <img width="864" alt="image" src="https://user-images.githubusercontent.com/4588553/220440950-264add3b-32a5-4e5c-950a-581c28d2ab2f.png">
 
+It is worth emphasizing that the Sour cluster is not limited to a single point of ingress for ENet clients. Sour's configuration allows you to accept ENet connections on arbitrarily many UDP ports, all of which can have their own destination space in the cluster.
+
 The Sour cluster starts game servers (in our case, a heavily modified version of [QServ](https://github.com/deathstar/QServCollect)) and defines a Go API for moving users between them programmatically. Connections can come from either ENet or via WebSockets and packets sent on that connection are forwarded to the game server the user is actually connected to.
 
 An important caveat is that the game servers Sour runs _are not connected to the network._ The cluster starts them as separate processes and communicates with them over [Unix domain sockets](https://en.wikipedia.org/wiki/Unix_domain_socket). Indeed, the network-facing functionality of the game servers is completely disabled. The Sour cluster defines [a simple protocol](https://github.com/cfoust/sour/blob/main/services/go/svc/cluster/servers/qserv/engine/server.cpp#L894) by which it can send packets to the server on the user's behalf, receive packets to send to clients, issue server commands (including setting variables), and ensure the server is healthy.
 
-Sour can automatically migrate users to a new game server if their current one becomes unhealthy. The "health" of a game server refers to whether it is successfully running its event processing loop or not. QServ was not known for being a particularly stable project, but unfortunately for me it was the server code I was the most familiar with when I first started working on Sour. Occasionally, the game servers crash. The cluster can detect this when it occurs and start a new one with the same configuration automatically. (Note: This is similar to how [a Kubernetes cluster](https://kubernetes.io/docs/concepts/) functions, which is why the "cluster" is called what it is.)
+Sour can automatically migrate users to a new game server if their current one becomes unhealthy. The "health" of a game server refers to whether it is successfully running its event processing loop or not. QServ was not known for being a particularly stable project, but unfortunately for me it was the server code I was the most familiar with when I first started working on Sour. (Ideally Sour would just run game servers in pure Go, perhaps by forking [waiter](https://github.com/sauerbraten/waiter), but that's a story for another day.) Occasionally, the game servers crash. The cluster can detect this when it occurs and start a new one with the same configuration automatically. (Note: This is similar to how pods in [a Kubernetes cluster](https://kubernetes.io/docs/concepts/) function, which is why the "cluster" is called what it is.)
 
 #### Users
 
@@ -37,9 +39,17 @@ For debugging purposes, the cluster records user sessions in their entirety incl
 
 ### The Sourverse
 
-The foundation of the Sourverse is the **space**, which is a location that the user can visit. The most important defining characteristics of a space are as follows:
-* A name that the user can use to go to the space using the `#go` command e.g. `#go lobby`
-* A configuration for the game server that the space should run on
-* [optional] A persistent, but editable, map that is associated with the space
+The **Sourverse** refers to the Sour functionality that allows users to create game worlds and explore them. The basic primitive of the Sourverse is the **space**, which is a location that a user can visit. Conceptually, a **space** is a game map (e.g. `complex`), a set of game rules (e.g. `ffa`), and a name by which users can refer to it (e.g. `lobby`). Users can move between spaces using the `#go` command (e.g. `#go lobby`) and by using **space links**, which are teleporters that move users between spaces rather than just to other destinations on a game map.
 
-There are two main kinds of spaces: *preset spaces* and *user spaces*.
+There are two main kinds of spaces: **preset spaces** and **user spaces**.
+
+**Preset spaces** are spaces defined in the cluster's configuration file. For example, the [default Sour configuration](https://github.com/cfoust/sour/blob/main/config/config.yaml) defines a space called `lobby` that desktop players connect to automatically when they join the server through its primary point of ingress. The `lobby` space's default game mode is `coop` and its map is `xmwhub`, which was custom-made for the Sour project.
+
+**User spaces** are spaces that are created, owned, and edited entirely by users. As of writing, every logged-in user is given a space (their "home") when they first connect to the Sour cluster. By default, that space is set to use a blank game map (ie one created using the `/newmap` command), a UUID by which other users can refer to the space (e.g. `9d4c1`), and the `coop` game mode. When the user makes edits to their space, those edits are persisted across gameplay sessions for all visitors to the space. Persistent map editing will be described in more detail in a subsequent section. Users are also able to set a human-readable "address" for their space using the `#alias` command, after which other users can visit their space without typing in the underlying UUID.
+
+For now, users are not able to (a) create new spaces other than their "home" or (b) adjust the game rules of a space. There is no technical reason for (a), it was just a temporary simplification before we switched to a better persistent data model (read: not Redis.) In the medium-term, allowing users to tweak the game rules of their space would be ideal. After all, the [idea behind the Sourverse](https://github.com/cfoust/sour/wiki/The-vision) is that users could create novel game modes without needing to make modifications to the Sour project.
+
+#### Map editing
+
+
+
